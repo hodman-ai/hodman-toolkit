@@ -5,7 +5,7 @@ description: "Use Hodman to turn useful personal AI work into controlled, audita
 
 # Hodman
 
-This skill operates Hodman through the separately installed `@hodman-ai/cli`. Initial login requires a human-operated interactive terminal.
+This skill operates Hodman through the separately installed `@hodman-ai/cli`. Sign in from a personal terminal or through a supported trusted credential form.
 
 Use `hodman` when the user asks you to work with a project hosted on Hodman rather than only with the current local workspace.
 
@@ -28,12 +28,16 @@ Hodman applications can also extend the company environment. A project may prese
 
 1. Check `command -v hodman` and run `hodman version` followed by `hodman --help` **without a project context or tokens**. Only use it as the public Toolkit CLI if `hodman version` returns JSON with `"version": "0.3.0"` (or a later explicitly verified compatible release) and help includes `auth login` and `tenant list`. The internal Hodman platform control-plane CLI also uses the binary name `hodman`; **never assume PATH resolves to the public Toolkit**. If help/version differs or is ambiguous, stop and ask for the public CLI path; do not try auth or operational commands against the wrong binary.
 2. If the public CLI is absent, ask the human to install the published package with Node.js 20+: `npm install --global @hodman-ai/cli@0.3.0`. Then run `hodman version` and `hodman --help` and apply the identity checks in step 1 before any authenticated command. If another `hodman` is already on PATH, resolve the installed npm binary explicitly rather than invoking the platform CLI by mistake. Alternatively, install from the reviewed source at `https://github.com/hodman-ai/hodman-toolkit` using `npm ci`, `npm run build`, then `node apps/cli/dist/index.js version` (or `npm link --workspace @hodman-ai/cli`). Never guess `~/.cargo/bin/hodman` or download and execute an unverified binary.
-3. Network access to the selected Hodman host and an authorized account are required. Initial `auth login` needs a human's interactive terminal. Keep passwords, refresh tokens and bot tokens out of the agent context and command logs.
+3. Network access to the selected Hodman host and an authorized account are required. Keep passwords, refresh tokens and bot tokens out of the agent context and command logs.
 
 ## Authenticate and select context
 
-1. Run `hodman auth status`.
-2. If unauthenticated, ask the human to run `hodman auth login --host <host> --email <email>` in an interactive terminal. Never request or handle their password yourself.
+1. Run `hodman auth status` and verify the intended host and account. A web app session is not a Toolkit login.
+2. If login is needed, verify the trusted host and Toolkit executable first. Never ask for a password in chat.
+   - In a shared environment, or if sharing is unknown, warn **before requesting credentials**: "Toolkit saves your session here. Others who can run commands or direct the agent here may be able to act as you across **all projects and tenants your account can access**, not just the selected project. A secure form does not isolate your session. A personal environment is safer. Do you want to sign in here?" Wait for explicit consent before opening a form or proceeding here.
+   - For manual login, have the user run `hodman auth login --host <host> --email <email>` in their own interactive terminal. This signs in that environment only.
+   - For agent-assisted login, verify that the runtime supports the platform's trusted `request_user_input` form and private file delivery. Use a `secret` field for the password. If unsupported, offer manual login in a personal environment; never substitute a chat message or custom HTML form.
+   - Have a trusted local process read the private file and pass only the password directly to stdin of `hodman auth login --host <host> --email <email> --password-stdin`. Never expose the file contents or password in tool output, arguments, environment variables or logs. Remove the temporary credential file after use, including on failure. This does not sign out the saved session. Verify `hodman auth status` before proceeding.
 3. Run `hodman tenant list --limit 20`. Use `--search <text>` and `--offset <n>` instead of requesting an unbounded tenant list. Select with `hodman tenant use <name>`.
 4. Run `hodman project list`, then select with `hodman project use <uuid>`.
 5. Inspect `hodman project show` before acting.
